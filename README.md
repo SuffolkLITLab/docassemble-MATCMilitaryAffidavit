@@ -1,8 +1,9 @@
-# docassemble.MATCMilitaryAffidavit
+# Military Affidavit
 
-MATC Military Affidavit
+Tell a Massachusetts court what you know about military service in your case.
 
-## Author
+Start at `docassemble.MATCMilitaryAffidavit:main_military_affidavit.yml`.
 
-Suffolk LIT Lab
+## Authors
 
+Pratibha Bharti, Quinten Steenhuis, Conner McGarry, Maeve Torrey.

@@ -1,29 +1,69 @@
 ---
 include:
-  - docassemble.AssemblyLine:assembly_line.yml
-  - docassemble.ALMassachusetts:al_massachusetts.yml
-  - docassemble.MassAccess:massaccess.yml
-  - docassemble.MATCTheme:matc_theme.yml
-  - military_affidavit.yml
-  - summary_process.yml 
+- docassemble.AssemblyLine:assembly_line.yml
+- docassemble.ALMassachusetts:al_massachusetts.yml
+- docassemble.MassAccess:massaccess.yml
+- military_affidavit.yml
+- summary_process.yml
+- docassemble.LITLabTheme:main.yml
 ---
 metadata:
-  title: |
-    Military Affidavit
-  short title: |
-    Military Affidavit
+  title: 'Military Affidavit
+
+    '
+  short title: 'Military Affidavit
+
+    '
   description: Tell a Massachusetts court what you know about military service in your case.
   jurisdiction: NAM-US-US+MA
   original_form:
-    - https://www.mass.gov/doc/military-affidavit/download
-    - https://courtforms.jud.state.ma.us/publicforms/TC0018
-  form_numbers: [TC0002, HC0005]
-  LIST_topics: [CO-00-00-00-00]
+  - https://www.mass.gov/doc/military-affidavit/download
+  - https://courtforms.jud.state.ma.us/publicforms/TC0018
+  form_numbers:
+  - TC0002
+  - HC0005
+  LIST_topics:
+  - CO-00-00-00-00
+  - HO-02-00-00-00
   authors:
-    - Pratibha Bharti
-    - Quinten Steenhuis
-    - Conner McGarry
-    - Maeve Torrey
+  - Pratibha Bharti
+  - Quinten Steenhuis
+  - Conner McGarry
+  - Maeve Torrey
+  tags:
+  - CO-00-00-00-00
+  - HO-02-00-00-00
+  allowed_courts:
+  - Boston Municipal Court
+  - District Court
+  - Housing Court
+  - Juvenile Court
+  - Land Court
+  - Probate and Family Court
+  - Superior Court
+  typical_role: plaintiff
+  estimated_completion_minutes: 20
+  estimated_completion_delta: 10
+  form_titles:
+  - Military Affidavit
+  - Affidavit under Uniform Summary Process Rule 10(d)(ii) and Military Affidavit
+  help_page_url: https://www.mass.gov/info-details/military-affidavit-instructions-for-self-represented-litigants
+  help_page_title: Court instructions for the military affidavit
+  when_you_are_finished: Download your signed papers. File them with the court handling your case. Include
+    any search results or rent records your form calls for.
+  integrated_efiling: false
+  integrated_email_filing: false
+  languages:
+  - en
+  review_date: '2026-11-29'
+  maturity: testing
+  update_notes: Updated the interview, checked the court templates, and tested completed PDFs in November
+    2026.
+  can_I_use_this_form: Use this form if you are the plaintiff or their lawyer and need to tell a Massachusetts
+    court about another party’s military service. The joint eviction affidavit is for Housing Court default
+    proceedings.
+  before_you_start: Gather your case number, court name, party names, and the facts or search results
+    about military service. For the joint form, gather your rent records.
 ---
 code: |
  military_affidavit_proof_attachment.enabled=has_used_scra_site 
