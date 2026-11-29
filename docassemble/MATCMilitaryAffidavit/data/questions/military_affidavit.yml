@@ -60,16 +60,11 @@ continue button field: military_affidavit_intro
 question: |
   Military affidavit introduction
 subquestion: |
-  This interview will help you fill out a military affidavit. 
-  It tells the court if anyone in this case is serving in military right now.
+  Use this form if you need to tell a Massachusetts court whether another
+  person in your case is in military service. If you do not know, you can say so.
+  Explain what you did to find out. If you used the military status website,
+  attach your search results.
 
-  This military affidavit has to be filed even if you know
-  no one is in the military right now.
-
-  If someone is in the military, they may have special
-  protections from a law called the Servicemembers Civil Relief Act (SCRA).
-  
-  You will have to tell the court how you know if the parties are serving in the military and have proof.
   ${ collapse_template(explain_military_service)}
   ${ collapse_template(proof_of_status) }
   
@@ -81,9 +76,8 @@ fields:
   - "I am": user_role
     datatype: radio
     choices:
-      - The Plaintiff filing this form on behalf of myself: user
+      - I am signing for myself, with or without help from a lawyer: user
       - An attorney: attorney
-      - Attorney assisting in preparation of this pleading in accordance with Trial Court Rule XVI: attorney
 ---
 sets:
   - other_parties[i].name.first
@@ -283,7 +277,7 @@ fields:
     datatype: yesnoradio
   - note: |
       If you do not have personal knowledge of each party's military status,
-      you must search the [Servicemembers Civil Relief Act website](https://scra.dmdc.osd.mil/).
+      you can search the [Servicemembers Civil Relief Act website](https://scra.dmdc.osd.mil/).
 
       1. Copy a [link to this interview](${ interview_url() }) to return to it later. You can also 
          leave this window or tab open.
@@ -310,16 +304,14 @@ id: select all statuses
 question: |
   Are these parties in active military service?
 subquestion: |
-  ${ collapse_template(explain_military_service)}
+  Give each person's status on the date you checked. Choose "Past" if their
+  service ended. Choose "Unknown" if you could not find out.
+  ${ collapse_template(explain_military_service) }
   ${ collapse_template(proof_of_status) }
-  For each party:
-
-  * If they are currently serving active duty in the military, answer "Yes".
-  * If they are not serving in the military, answer "No"
-  * If they finished their service, answer "Past"
-  * If you are unsure, answer "Unknown"
-
 fields:
+  - Date you checked: status_as_of
+    datatype: date
+    max: ${ today() }
   - code: |
       [
         {
@@ -353,6 +345,8 @@ content: |
 
   These commissioned officers are also considered to be in "military service" when performing their duties.
 
+  A U.S. citizen serving with an allied nation in a war or military action may also qualify if their service is similar.
+
   Someone who is otherwise in active service but is currently absent because of sickness, injury, leave, or other lawful cause is still considered to be in active military service.
 ---
 # CHANGE #3: Replaced custom month/day/year dropdowns with ThreePartsDate
@@ -384,31 +378,17 @@ code: |
 ---
 id: unsure military service
 question: |
-  Because you are unsure about the military status of some parties
+  What if you cannot find out if someone is serving?
 subquestion: |
-  If you choose "unsure" for any party, the judge may make you pay
-  a bond to protect the party's rights under the Servicemembers Civil Relief Act,
-  before the judge makes any judgment against the party final.
-
-  ${ collapse_template(explain_military_unsure_bond) }
+  If the other person has not appeared in the case, the judge may ask you to
+  post a bond before entering judgment. A bond is money set aside to protect
+  that person's rights.
 fields:
-  - I understand I may have to pay a bond if I am unsure about a party's military status before a judge makes the judgment final: bond_agreement_i_understand
+  - I understand the judge may ask me to post a bond: bond_agreement_i_understand
     datatype: yesno
 validation code: |
   if not bond_agreement_i_understand:
-    validation_error("You must acknowledge that the judge can make you a bond if you are unsure about a party's military status.", field="bond_agreement_i_understand")
----
-template: explain_military_unsure_bond
-subject: |
-  What is the bond for?
-content: |
-  If you are unsure about the military status of any party in this case, the judge may require you to pay a bond to protect the party's rights under the Servicemembers Civil Relief Act.
-
-  The bond is money that you pay to the court. If the party is in the military, the bond will protect their rights under the Servicemembers Civil Relief Act. 
-  If the party is not in the military, the bond will be returned to you.
-
-  The bond is only required if the other party does not show up in court
-  and loses "by default".
+    validation_error("Read the statement and check the box to continue.", field="bond_agreement_i_understand")
 ---
 sets: 
   - in_service
@@ -765,24 +745,24 @@ attachment:
           % else:
             % if user_ask_role == "plaintiff":
             % if len(other_parties):
-          ${ users.short_list(limit=2) }
+          ${ users.comma_and_list() }
             % else:
-          In the interests of ${ users.short_list(limit=2) }
+          In the interests of ${ users.comma_and_list() }
             % endif
             % else:
-          ${ other_parties.short_list(limit=2) }
+          ${ other_parties.comma_and_list() }
             % endif
           % endif
       # CHANGE #2: Applied short_list(limit=2) to users in respondents field
       - "respondents": |
           % if user_ask_role == "defendant":
-          ${ users.short_list(limit=2) }
+          ${ users.comma_and_list() }
           % else:
-          ${ other_parties.short_list(limit=2) }
+          ${ other_parties.comma_and_list() }
           % endif
       - "users1_name_full__1": |
-          ${ users[0] }
-      - "date_signed__1": ${ today() }
+          ${ attorneys[0] if user_role == "attorney" else users[0] }
+      - "date_signed__1": ${ status_as_of }
       - "has_serving_parties": ${ True if in_service else False }
       - "serving_parties": ${ serving_parties_text }
       - "has_not_serving_parties": ${ True if not_service else False }
@@ -796,16 +776,16 @@ attachment:
       - "has_unsure_serving_parties": ${ True if unable_service else False }
       - "unsure_serving_parties": ${ unsure_serving_parties_text }
       - "has_used_scra_site": ${ True if has_used_scra_site else False }
-      - "has_used_scra_site_attached_results": ${ True if military_affidavit_proof_attachment.file else False }
-      - "scra_site_facts_additional_facts": ${ scra_site_facts_additional_facts }
+      - "has_used_scra_site_attached_results": ${ has_used_scra_site and defined("military_affidavit_proof_attachment.file") }
+      - "scra_site_facts_additional_facts": ${ scra_site_facts_additional_facts if has_used_scra_site else "" }
       - "has_not_used_scra_site": ${ False if has_used_scra_site else True }
       - "not_used_scra_site_facts_required": |
           % if not has_used_scra_site:
           ${not_used_scra_site_facts_required }
           % endif
       - "users1_signature": |
-          ${ users[0].signature_if_final(i) }
-      - "date_signed__2": ${ today() }
+          ${ attorneys[0].signature_if_final(i) if user_role == "attorney" else users[0].signature_if_final(i) }
+      - "date_signed__2": ${ signature_date }
       - "users1_name_full__2": |
           % if attorneys.number_gathered() > 0:
           ${ attorneys[0] }

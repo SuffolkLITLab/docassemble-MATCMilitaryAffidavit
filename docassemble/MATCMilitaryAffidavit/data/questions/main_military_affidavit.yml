@@ -12,6 +12,13 @@ metadata:
     Military Affidavit
   short title: |
     Military Affidavit
+  description: Tell a Massachusetts court what you know about military service in your case.
+  jurisdiction: NAM-US-US+MA
+  original_form:
+    - https://www.mass.gov/doc/military-affidavit/download
+    - https://courtforms.jud.state.ma.us/publicforms/TC0018
+  form_numbers: [TC0002, HC0005]
+  LIST_topics: [CO-00-00-00-00]
   authors:
     - Pratibha Bharti
     - Quinten Steenhuis
@@ -36,7 +43,7 @@ code: |
   AL_DEFAULT_STATE = "MA"
 ---
 code: |
-  github_repo_name =  'docassemble-MilitaryAffidavit'
+  github_repo_name =  'docassemble-MATCMilitaryAffidavit'
 ---
 code: |
   interview_short_title = "Tell the court whether any of the people in your case have served in the military"
@@ -116,7 +123,8 @@ code: |
   summary_process_confirmed
   docket_number
   trial_court
-  summary_process_confirmed # Auto-detect from docket number
+  if summary_process_confirmed and trial_court.department != "Housing Court":
+    joint_wrong_court
  
   nav.set_section("gather_parties")
   other_parties.gather()
@@ -139,9 +147,11 @@ code: |
   # NEW SECTION: Summary Process questions
   nav.set_section("summary_process")
   if summary_process_confirmed:
+    uniform_seen
     set_vacated_status
     if any(getattr(p, 'vacated', False) for p in other_parties):
-      vacated_date
+      same_move_date
+    simple_rent_paid
     has_unpaid_rent
     if has_unpaid_rent:
       use_rent_worksheet
@@ -151,15 +161,18 @@ code: |
         set_months_to_calc
         collect_rent_months
       else:
-        simple_rent_paid
         simple_rent_owed
-        simple_unpaid_start_month
-        simple_date_set
+        # Separate rent records must accompany this option.
+    rent_balance_through
     calculate_rent_totals
   
   nav.set_section("review_military_affidavit")
+  military_pre_sign_preview
   signature_date
-  users[0].signature
+  if user_role == "attorney":
+    attorneys[0].signature
+  else:
+    users[0].signature
   military_affidavit_case_name
   
   interview_order_military_affidavit = True
@@ -182,3 +195,22 @@ subquestion: |
   ${ al_user_bundle.send_button_html(show_editable_checkbox=False) }
  
 progress: 100
+---
+id: joint form wrong court
+event: joint_wrong_court
+question: |
+  The joint Rule 10 form is for Housing Court
+subquestion: |
+  Choose Back if you selected the wrong court or only need the regular affidavit.
+  Ask your clerk which papers your court uses for default.
+buttons:
+  - Exit: exit
+---
+id: military preview before signing
+question: |
+  Check your affidavit before you sign
+subquestion: |
+  ${ al_court_bundle.as_pdf(key="preview") }
+
+  ${ action_button_html(url_action("review_military_affidavit"), label="Edit answers") }
+continue button field: military_pre_sign_preview
