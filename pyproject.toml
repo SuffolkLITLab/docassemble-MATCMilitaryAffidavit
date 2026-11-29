@@ -21,6 +21,8 @@ dependencies = [
     "docassemble.AssemblyLine @ git+https://github.com/SuffolkLITLab/docassemble-AssemblyLine.git@main",
 ]
 
+maintainers = [{ email = "litlab@suffolk.edu" }]
+
 [project.urls]
 Homepage = "https://github.com/SuffolkLITLab/docassemble-MATCMilitaryAffidavit"
 
@@ -28,3 +30,4 @@ Homepage = "https://github.com/SuffolkLITLab/docassemble-MATCMilitaryAffidavit"
 where = [
     ".",
 ]
+include = ["docassemble.MATCMilitaryAffidavit", "docassemble.MATCMilitaryAffidavit.*"]
