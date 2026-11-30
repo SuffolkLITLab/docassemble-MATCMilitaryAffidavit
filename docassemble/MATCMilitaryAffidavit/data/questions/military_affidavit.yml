@@ -69,14 +69,6 @@ subquestion: |
   ${ collapse_template(proof_of_status) }
   
 ---
-depends on:
-  - user_role
-code: |
-  if user_role == "attorney":
-    affidavit_signer = attorneys[0]
-  else:
-    affidavit_signer = users[0]
----
 id: User Type
 question: |
   Who will sign this affidavit?
@@ -732,7 +724,6 @@ attachment:
 ---
 need:
   - military_affidavit_case_name
-  - affidavit_signer
 attachment:
   name: military affidavit
   filename: military_affidavit
@@ -772,7 +763,12 @@ attachment:
           % else:
           ${ other_parties.comma_and_list() }
           % endif
-      - "users1_name_full__1": ${ affidavit_signer }
+      - "users1_name_full__1": |
+          % if user_role == "attorney":
+          ${ attorneys[0] }
+          % else:
+          ${ users[0] }
+          % endif
       - "date_signed__1": ${ status_as_of }
       - "has_serving_parties": ${ in_service }
       - "serving_parties": ${ serving_parties_text }
@@ -797,14 +793,39 @@ attachment:
           % if not has_used_scra_site:
           ${not_used_scra_site_facts_required }
           % endif
-      - "users1_signature": ${ affidavit_signer.signature_if_final(i) }
+      - "users1_signature": |
+          % if user_role == "attorney":
+          ${ attorneys[0].signature_if_final(i) }
+          % else:
+          ${ users[0].signature_if_final(i) }
+          % endif
       - "date_signed__2": ${ signature_date }
-      - "users1_name_full__2": ${ affidavit_signer }
-      - "users1_address_on_one_line": ${ affidavit_signer.address.on_one_line() }
-      - "users1_phone": ${ affidavit_signer.phone_numbers() }
+      - "users1_name_full__2": |
+          % if user_role == "attorney":
+          ${ attorneys[0] }
+          % else:
+          ${ users[0] }
+          % endif
+      - "users1_address_on_one_line": |
+          % if user_role == "attorney":
+          ${ attorneys[0].address.on_one_line() }
+          % else:
+          ${ users[0].address.on_one_line() }
+          % endif
+      - "users1_phone": |
+          % if user_role == "attorney":
+          ${ attorneys[0].phone_numbers() }
+          % else:
+          ${ users[0].phone_numbers() }
+          % endif
       - "user_bbo": |
           % if user_role == "attorney":
-          ${ affidavit_signer.bbo_number }
+          ${ attorneys[0].bbo_number }
           % endif
-      - "users1_email": ${ affidavit_signer.email }
+      - "users1_email": |
+          % if user_role == "attorney":
+          ${ attorneys[0].email }
+          % else:
+          ${ users[0].email }
+          % endif
 ---

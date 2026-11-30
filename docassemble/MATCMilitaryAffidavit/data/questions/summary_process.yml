@@ -331,7 +331,6 @@ code: |
 ---
 need:
   - calculate_rent_totals
-  - affidavit_signer
   - vacated_status_calculated
   - bbo
 attachment:
@@ -363,7 +362,12 @@ attachment:
           % else:
           ${ other_parties.comma_and_list() }
           % endif
-      - "users1_name_full__1": ${ affidavit_signer }
+      - "users1_name_full__1": |
+          % if user_role == "attorney":
+          ${ attorneys[0] }
+          % else:
+          ${ users[0] }
+          % endif
       - "not_service": ${ not_service or past_service_checkbox }
       - "in_service": ${ in_service }
       - "serving_parties": ${ serving_parties_text }
@@ -394,9 +398,19 @@ attachment:
           % if user_role == "attorney":
           ${ bbo }
           % endif
-      - "users1_full_name__2": ${ affidavit_signer }
+      - "users1_full_name__2": |
+          % if user_role == "attorney":
+          ${ attorneys[0] }
+          % else:
+          ${ users[0] }
+          % endif
       - "signature_date": ${ signature_date }
-      - "users1_signature": ${ affidavit_signer.signature_if_final(i) }
+      - "users1_signature": |
+          % if user_role == "attorney":
+          ${ attorneys[0].signature_if_final(i) }
+          % else:
+          ${ users[0].signature_if_final(i) }
+          % endif
       - "month1_unpaid": ${ month1_unpaid }
       - "month1": ${ month1 }
       - "month2_unpaid": ${ month2_unpaid }
@@ -471,7 +485,11 @@ attachment:
 
     Case number: ${ docket_number }
 
-    Person making this statement: ${ affidavit_signer }
+    % if user_role == "attorney":
+    Person making this statement: ${ attorneys[0] }
+    % else:
+    Person making this statement: ${ users[0] }
+    % endif
 
     Date checked: ${ status_as_of.format() }
 
