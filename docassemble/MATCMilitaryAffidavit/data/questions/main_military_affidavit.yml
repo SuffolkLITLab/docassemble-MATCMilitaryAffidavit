@@ -210,6 +210,7 @@ code: |
     calculate_rent_totals
   
   nav.set_section("review_military_affidavit")
+  military_affidavit_proof_attachment.enabled = has_used_scra_site
   joint_service_facts.enabled = summary_process_confirmed
   military_affidavit_attachment.enabled = not summary_process_confirmed
   military_pre_sign_preview
@@ -294,7 +295,8 @@ continue button field: military_pre_sign_preview
 event: correct_affidavit
 code: |
   undefine("interview_order_military_affidavit", "military_pre_sign_preview", "signature_date",
-           "in_service", "calculate_rent_totals", "vacated_status_calculated",
+           "in_service", "set_concluded_service_dates", "service_dates_formatted",
+           "calculate_rent_totals", "vacated_status_calculated",
            "military_affidavit_case_name", "al_user_bundle", "al_court_bundle",
            "military_affidavit_attachment", "military_affidavit_r10_attachment",
            "joint_service_facts", "military_affidavit_next_steps")
@@ -306,7 +308,9 @@ event: affidavit_corrections
 question: |
   Which answers do you want to change?
 subquestion: |
-  When you finish, check the new PDF and sign again.
+  Check the facts that support each person’s status after any change. When you finish, check the new PDF and sign again.
+  To change who is filing or switch between the two affidavit forms,
+  [start a new affidavit](${ interview_url(i=current_context().filename, new_session=1) }).
 review:
   - Edit: docket_number
     button: |
@@ -340,3 +344,55 @@ review:
     show if: summary_process_confirmed
     button: |
       Balance date: ${ rent_balance_through.format() }
+  - Edit: trial_court
+    button: |
+      Court: ${ trial_court }
+  - Edit: other_parties.revisit
+    button: |
+      Opposing parties: ${ other_parties.comma_and_list() }
+  - Edit: users[0].address.address
+    show if: user_role != "attorney"
+    button: |
+      Filer address: ${ users[0].address.on_one_line() }
+  - Edit: users[0].phone_number
+    show if: user_role != "attorney"
+    button: |
+      Filer phone and email
+  - Edit: attorneys[0].bbo_number
+    show if: user_role == "attorney"
+    button: |
+      Lawyer’s name, bar number and contact details
+  - Edit: attorneys[0].address.address
+    show if: user_role == "attorney"
+    button: |
+      Lawyer’s mailing address
+  - Edit: military_affidavit_proof_attachment.file
+    show if: has_used_scra_site
+    button: |
+      Search results and supporting facts
+  - Edit: set_vacated_status
+    show if: summary_process_confirmed
+    button: |
+      Which tenants moved out
+  - Edit: same_move_date
+    show if: summary_process_confirmed and any(getattr(p, "vacated", False) for p in other_parties)
+    button: |
+      Move-out dates
+  - Edit: has_unpaid_rent
+    show if: summary_process_confirmed
+    button: |
+      Whether rent is still owed
+  - Edit: use_rent_worksheet
+    show if: summary_process_confirmed and has_unpaid_rent
+    button: |
+      How to document unpaid rent
+  - Edit:
+      - set_unpaid_rent_month_year
+      - undefine:
+          - set_months_to_calc
+          - rent_months_initialized
+          - collect_rent_months
+          - rent_balance_through
+    show if: summary_process_confirmed and has_unpaid_rent and use_rent_worksheet
+    button: |
+      Change worksheet months and re-enter the amounts

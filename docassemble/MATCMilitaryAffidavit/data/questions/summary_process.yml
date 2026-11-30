@@ -88,6 +88,7 @@ fields:
     datatype: yesnoradio
   - Move-out date: vacated_date
     datatype: date
+    max: ${ today() }
     show if: same_move_date
   - List each tenant who moved out and their date: move_date_list
     show if:
@@ -98,7 +99,7 @@ id: rent balance date
 question: |
   What date does this rent balance cover through?
 subquestion: |
-  Use the last day covered by your figures. Check all charges and payments through that date, including any months after the last unpaid month.
+  Use the last day covered by your figures. Check all charges and payments through that date, Any month left off the worksheet must have no rent still owed.
 fields:
   - Balance through: rent_balance_through
     datatype: date
