@@ -71,13 +71,13 @@ subquestion: |
 ---
 id: User Type
 question: |
-  Who is filling out this form?
+  Who will sign this affidavit?
 fields:
-  - "I am": user_role
+  - I am signing: user_role
     datatype: radio
     choices:
-      - I am signing for myself, with or without help from a lawyer: user
-      - An attorney: attorney
+      - For myself, with or without help from a lawyer: user
+      - For my client, as their lawyer: attorney
 ---
 sets:
   - other_parties[i].name.first

@@ -124,11 +124,11 @@ id: use_rent_worksheet
 question: |
   How would you like to tell us about rent owed?
 fields:
-  - Enter rent amounts: use_rent_worksheet
+  - I want to: use_rent_worksheet
     datatype: radio
     choices:
       - Enter the total and attach my own rent records: False
-      - By using a worksheet: True
+      - Fill out the rent worksheet: True
 ---
 id: simple_rent_totals
 question: |
