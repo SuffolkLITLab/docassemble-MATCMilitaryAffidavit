@@ -442,7 +442,15 @@ attachment:
     - pdf
   content: |
     # Military service facts for the joint affidavit
+    Attachment to HC0005, signed with the joint affidavit.
+
+    Court: ${ trial_court.division } Housing Court
+
+    Case: ${ users.comma_and_list() } v. ${ other_parties.comma_and_list() }
+
     Case number: ${ docket_number }
+
+    Person making this statement: ${ attorneys[0] if user_role == "attorney" else users[0] }
 
     Date checked: ${ status_as_of.format() }
 

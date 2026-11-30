@@ -235,9 +235,9 @@ subquestion: |
   Ask the clerk or a lawyer about military-service protections before seeking a default judgment.
   % endif
   
-  View, download and send your form below. If a signed answer is wrong, start a fresh affidavit and sign the corrected copy.
+  View, download and send your form below. If a signed answer is wrong, choose Edit answers and sign the corrected copy.
  
-  ${ action_button_html(interview_url(i=current_context().filename, new_session=1), label='Start a corrected affidavit', color='info') }
+  ${ action_button_html(url_action('correct_affidavit'), label='Edit answers', color='info') }
   
   
   ${ al_user_bundle.download_list_html() }
@@ -283,9 +283,60 @@ id: military preview before signing
 question: |
   Check your affidavit before you sign
 subquestion: |
-  Check every name, date and statement in the PDF. If an answer is wrong, start a corrected affidavit before signing.
+  Check every name, date and statement in the PDF. If an answer is wrong, choose Edit answers before signing.
 
   ${ al_court_bundle.as_pdf(key="preview") }
 
-  ${ action_button_html(interview_url(i=current_context().filename, new_session=1), label="Start a corrected affidavit") }
+  ${ action_button_html(url_action("correct_affidavit"), label="Edit answers") }
 continue button field: military_pre_sign_preview
+
+---
+event: correct_affidavit
+code: |
+  undefine("interview_order_military_affidavit", "military_pre_sign_preview", "signature_date",
+           "in_service", "calculate_rent_totals", "vacated_status_calculated",
+           "military_affidavit_case_name", "al_user_bundle", "al_court_bundle",
+           "military_affidavit_attachment", "military_affidavit_r10_attachment",
+           "joint_service_facts", "military_affidavit_next_steps")
+  undefine("attorneys[0].signature" if user_role == "attorney" else "users[0].signature")
+  force_ask("affidavit_corrections")
+---
+id: correct sworn answers
+event: affidavit_corrections
+question: |
+  Which answers do you want to change?
+subquestion: |
+  When you finish, check the new PDF and sign again.
+review:
+  - Edit: docket_number
+    button: |
+      Case number: ${ docket_number }
+  - Edit: users[0].name.first
+    button: |
+      Plaintiff or petitioner: ${ users[0] }
+  - Edit: status_as_of
+    button: |
+      Military status on ${ status_as_of.format() }
+  - Edit: has_used_scra_site
+    button: |
+      How you checked military service
+  - Edit: not_used_scra_site_facts_required
+    show if: not has_used_scra_site
+    button: |
+      Supporting facts: ${ not_used_scra_site_facts_required }
+  - Edit: uniform_seen
+    show if: summary_process_confirmed
+    button: |
+      Facts supporting the joint affidavit
+  - Edit: simple_rent_paid
+    show if: summary_process_confirmed
+    button: |
+      Rent paid since filing: ${ currency(simple_rent_paid) }
+  - Edit: simple_rent_owed
+    show if: summary_process_confirmed and has_unpaid_rent and not use_rent_worksheet
+    button: |
+      Rent owed: ${ currency(simple_rent_owed) }
+  - Edit: rent_balance_through
+    show if: summary_process_confirmed
+    button: |
+      Balance date: ${ rent_balance_through.format() }
