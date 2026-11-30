@@ -331,6 +331,7 @@ code: |
 ---
 need:
   - calculate_rent_totals
+  - affidavit_signer
   - vacated_status_calculated
   - bbo
 attachment:
@@ -362,7 +363,7 @@ attachment:
           % else:
           ${ other_parties.comma_and_list() }
           % endif
-      - "users1_name_full__1": ${ attorneys[0] if user_role == "attorney" else users[0] }
+      - "users1_name_full__1": ${ affidavit_signer }
       - "not_service": ${ not_service or past_service_checkbox }
       - "in_service": ${ in_service }
       - "serving_parties": ${ serving_parties_text }
@@ -376,64 +377,83 @@ attachment:
       - "unpaid_rent": ${ format(months_unpaid_total, ".2f") }
       - "unpaid_rent_date": ${ rent_balance_through.format("MM/dd/yyyy") }
       - "premise_occupy": ${ premise_occupy }
-      - "vacated_date": ${ (vacated_date.format("MM/dd/yyyy") if same_move_date else "See names below") if parties_vacated else "" }
+      - "vacated_date": |
+          % if parties_vacated and same_move_date:
+          ${ vacated_date.format("MM/dd/yyyy") }
+          % elif parties_vacated:
+          See names below
+          % endif
       - "parties_vacated": ${ parties_vacated }
-      - "vacated_parties": ${ (comma_and_list(vacated_parties) if same_move_date else move_date_list) if parties_vacated else "" }
-      - "bbo_number": ${ bbo if user_role == "attorney" else "" }
-      - "users1_full_name__2": ${ attorneys[0] if user_role == "attorney" else users[0] }
+      - "vacated_parties": |
+          % if parties_vacated and same_move_date:
+          ${ comma_and_list(vacated_parties) }
+          % elif parties_vacated:
+          ${ move_date_list }
+          % endif
+      - "bbo_number": |
+          % if user_role == "attorney":
+          ${ bbo }
+          % endif
+      - "users1_full_name__2": ${ affidavit_signer }
       - "signature_date": ${ signature_date }
-      - "users1_signature": ${ attorneys[0].signature_if_final(i) if user_role == "attorney" else users[0].signature_if_final(i) }
-      - "month1_unpaid": ${ month1_unpaid if has_unpaid_rent and use_rent_worksheet and month1 else "" }
+      - "users1_signature": ${ affidavit_signer.signature_if_final(i) }
+      - "month1_unpaid": ${ month1_unpaid }
       - "month1": ${ month1 }
-      - "month2_unpaid": ${ month2_unpaid if has_unpaid_rent and use_rent_worksheet and month2 else "" }
+      - "month2_unpaid": ${ month2_unpaid }
       - "month2": ${ month2 }
-      - "month3_unpaid": ${ month3_unpaid if has_unpaid_rent and use_rent_worksheet and month3 else "" }
+      - "month3_unpaid": ${ month3_unpaid }
       - "month3": ${ month3 }
-      - "month4_unpaid": ${ month4_unpaid if has_unpaid_rent and use_rent_worksheet and month4 else "" }
+      - "month4_unpaid": ${ month4_unpaid }
       - "month4": ${ month4 }
-      - "month5_unpaid": ${ month5_unpaid if has_unpaid_rent and use_rent_worksheet and month5 else "" }
+      - "month5_unpaid": ${ month5_unpaid }
       - "month5": ${ month5 }
-      - "month6_unpaid": ${ month6_unpaid if has_unpaid_rent and use_rent_worksheet and month6 else "" }
+      - "month6_unpaid": ${ month6_unpaid }
       - "month6": ${ month6 }
       - "month7": ${ month7 }
-      - "month7_unpaid": ${ month7_unpaid if has_unpaid_rent and use_rent_worksheet and month7 else "" }
+      - "month7_unpaid": ${ month7_unpaid }
       - "month8": ${ month8 }
-      - "month8_unpaid": ${ month8_unpaid if has_unpaid_rent and use_rent_worksheet and month8 else "" }
+      - "month8_unpaid": ${ month8_unpaid }
       - "month9": ${ month9 }
-      - "month9_unpaid": ${ month9_unpaid if has_unpaid_rent and use_rent_worksheet and month9 else "" }
+      - "month9_unpaid": ${ month9_unpaid }
       - "month10": ${ month10 }
-      - "month10_unpaid": ${ month10_unpaid if has_unpaid_rent and use_rent_worksheet and month10 else "" }
+      - "month10_unpaid": ${ month10_unpaid }
       - "month11": ${ month11 }
-      - "month11_unpaid": ${ month11_unpaid if has_unpaid_rent and use_rent_worksheet and month11 else "" }
-      - "month12_unpaid": ${ month12_unpaid if has_unpaid_rent and use_rent_worksheet and month12 else "" }
+      - "month11_unpaid": ${ month11_unpaid }
+      - "month12_unpaid": ${ month12_unpaid }
       - "month12": ${ month12 }
       - "month13": ${ month13 }
-      - "month13_unpaid": ${ month13_unpaid if has_unpaid_rent and use_rent_worksheet and month13 else "" }
+      - "month13_unpaid": ${ month13_unpaid }
       - "month14": ${ month14 }
-      - "month14_unpaid": ${ month14_unpaid if has_unpaid_rent and use_rent_worksheet and month14 else "" }
-      - "month15_unpaid": ${ month15_unpaid if has_unpaid_rent and use_rent_worksheet and month15 else "" }
+      - "month14_unpaid": ${ month14_unpaid }
+      - "month15_unpaid": ${ month15_unpaid }
       - "month15": ${ month15 }
-      - "month16_unpaid": ${ month16_unpaid if has_unpaid_rent and use_rent_worksheet and month16 else "" }
+      - "month16_unpaid": ${ month16_unpaid }
       - "month16": ${ month16 }
       - "month17": ${ month17 }
-      - "month17_unpaid": ${ month17_unpaid if has_unpaid_rent and use_rent_worksheet and month17 else "" }
+      - "month17_unpaid": ${ month17_unpaid }
       - "month18": ${ month18 }
-      - "month18_unpaid": ${ month18_unpaid if has_unpaid_rent and use_rent_worksheet and month18 else "" }
-      - "month19_unpaid": ${ month19_unpaid if has_unpaid_rent and use_rent_worksheet and month19 else "" }
+      - "month18_unpaid": ${ month18_unpaid }
+      - "month19_unpaid": ${ month19_unpaid }
       - "month19": ${ month19 }
       - "month20": ${ month20 }
-      - "month20_unpaid": ${ month20_unpaid if has_unpaid_rent and use_rent_worksheet and month20 else "" }
+      - "month20_unpaid": ${ month20_unpaid }
       - "month21": ${ month21 }
-      - "month21_unpaid": ${ month21_unpaid if has_unpaid_rent and use_rent_worksheet and month21 else "" }
+      - "month21_unpaid": ${ month21_unpaid }
       - "month22": ${ month22 }
-      - "month22_unpaid": ${ month22_unpaid if has_unpaid_rent and use_rent_worksheet and month22 else "" }
+      - "month22_unpaid": ${ month22_unpaid }
       - "month23": ${ month23 }
-      - "month23_unpaid": ${ month23_unpaid if has_unpaid_rent and use_rent_worksheet and month23 else "" }
+      - "month23_unpaid": ${ month23_unpaid }
       - "month24": ${ month24 }
-      - "month24_unpaid": ${ month24_unpaid if has_unpaid_rent and use_rent_worksheet and month24 else "" }
-      - "months_unpaid_total": ${ format(months_unpaid_total, ".2f") if has_unpaid_rent and use_rent_worksheet else "" }
+      - "month24_unpaid": ${ month24_unpaid }
+      - "months_unpaid_total": |
+          % if has_unpaid_rent and use_rent_worksheet:
+          ${ format(months_unpaid_total, ".2f") }
+          % endif
       - "rent_paid": ${ format(months_paid_total, ".2f") }
-      - "months_total": ${ "Total" if has_unpaid_rent and use_rent_worksheet else "" }
+      - "months_total": |
+          % if has_unpaid_rent and use_rent_worksheet:
+          Total
+          % endif
 ---
 attachment:
   name: Military service facts for the joint affidavit
@@ -451,12 +471,16 @@ attachment:
 
     Case number: ${ docket_number }
 
-    Person making this statement: ${ attorneys[0] if user_role == "attorney" else users[0] }
+    Person making this statement: ${ affidavit_signer }
 
     Date checked: ${ status_as_of.format() }
 
     % for party in other_parties:
-    * ${ party.name_full() }: ${ {"yes":"Currently in service", "no":"Not in service", "past":"Past service", "unknown":"Status unknown"}[party.military_status] }${ "; service ended " + party.service_ended_date.format() if party.military_status == "past" else "" }
+    % if party.military_status == "past":
+    * ${ party.name_full() }: Past service; service ended ${ party.service_ended_date.format() }
+    % else:
+    * ${ party.name_full() }: ${ {"yes":"Currently in service", "no":"Not in service", "past":"Past service", "unknown":"Status unknown"}[party.military_status] }
+    % endif
     % endfor
 
     % if has_used_scra_site:

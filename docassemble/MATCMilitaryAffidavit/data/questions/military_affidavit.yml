@@ -69,6 +69,14 @@ subquestion: |
   ${ collapse_template(proof_of_status) }
   
 ---
+depends on:
+  - user_role
+code: |
+  if user_role == "attorney":
+    affidavit_signer = attorneys[0]
+  else:
+    affidavit_signer = users[0]
+---
 id: User Type
 question: |
   Who will sign this affidavit?
@@ -724,6 +732,7 @@ attachment:
 ---
 need:
   - military_affidavit_case_name
+  - affidavit_signer
 attachment:
   name: military affidavit
   filename: military_affidavit
@@ -763,60 +772,39 @@ attachment:
           % else:
           ${ other_parties.comma_and_list() }
           % endif
-      - "users1_name_full__1": |
-          ${ attorneys[0] if user_role == "attorney" else users[0] }
+      - "users1_name_full__1": ${ affidavit_signer }
       - "date_signed__1": ${ status_as_of }
-      - "has_serving_parties": ${ True if in_service else False }
+      - "has_serving_parties": ${ in_service }
       - "serving_parties": ${ serving_parties_text }
-      - "has_not_serving_parties": ${ True if not_service else False }
+      - "has_not_serving_parties": ${ not_service }
       - "not_serving_parties": ${ not_serving_parties_text }
-      - "has_concluded_service_parties": ${ True if past_service_checkbox else False }
+      - "has_concluded_service_parties": ${ past_service_checkbox }
       # CHANGE #3: Use .format() on ThreePartsDate object
       - "concluded_service_parties_date": |
           % if past_service_checkbox:
           ${ comma_and_list([f"{party.name_full()}: {party.service_ended_date.format()}" for party in other_parties if party.military_status == "past" and hasattr(party, 'service_ended_date')]) }
           % endif
-      - "has_unsure_serving_parties": ${ True if unable_service else False }
+      - "has_unsure_serving_parties": ${ unable_service }
       - "unsure_serving_parties": ${ unsure_serving_parties_text }
-      - "has_used_scra_site": ${ True if has_used_scra_site else False }
+      - "has_used_scra_site": ${ has_used_scra_site }
       - "has_used_scra_site_attached_results": ${ has_used_scra_site and defined("military_affidavit_proof_attachment.file") }
-      - "scra_site_facts_additional_facts": ${ scra_site_facts_additional_facts if has_used_scra_site else "" }
-      - "has_not_used_scra_site": ${ False if has_used_scra_site else True }
+      - "scra_site_facts_additional_facts": |
+          % if has_used_scra_site:
+          ${ scra_site_facts_additional_facts }
+          % endif
+      - "has_not_used_scra_site": ${ not has_used_scra_site }
       - "not_used_scra_site_facts_required": |
           % if not has_used_scra_site:
           ${not_used_scra_site_facts_required }
           % endif
-      - "users1_signature": |
-          ${ attorneys[0].signature_if_final(i) if user_role == "attorney" else users[0].signature_if_final(i) }
+      - "users1_signature": ${ affidavit_signer.signature_if_final(i) }
       - "date_signed__2": ${ signature_date }
-      - "users1_name_full__2": |
-          % if attorneys.number_gathered() > 0:
-          ${ attorneys[0] }
-          % else:
-          ${ users[0] }
-          % endif
-      - "users1_address_on_one_line": |
-          % if attorneys.number_gathered() > 0:
-          ${ attorneys[0].address.on_one_line() }
-          % else:
-          ${ users[0].address.on_one_line() }
-          % endif
-      - "users1_phone": |
-          % if attorneys.number_gathered() > 0:
-          ${ attorneys[0].phone_numbers() }
-          % else:
-          ${ users[0].phone_numbers() }
-          % endif
+      - "users1_name_full__2": ${ affidavit_signer }
+      - "users1_address_on_one_line": ${ affidavit_signer.address.on_one_line() }
+      - "users1_phone": ${ affidavit_signer.phone_numbers() }
       - "user_bbo": |
-          % if attorneys.number_gathered() > 0:
-          ${ attorneys[0].bbo_number }
-          % else:
-    
+          % if user_role == "attorney":
+          ${ affidavit_signer.bbo_number }
           % endif
-      - "users1_email": |
-          % if attorneys.number_gathered() > 0:
-          ${ attorneys[0].email }
-          % else:
-          ${ users[0].email }
-          % endif
+      - "users1_email": ${ affidavit_signer.email }
 ---
