@@ -295,7 +295,7 @@ continue button field: military_pre_sign_preview
 event: correct_affidavit
 code: |
   undefine("interview_order_military_affidavit", "military_pre_sign_preview", "signature_date",
-           "in_service", "set_concluded_service_dates", "service_dates_formatted",
+           "in_service",
            "calculate_rent_totals", "vacated_status_calculated",
            "military_affidavit_case_name", "al_user_bundle", "al_court_bundle",
            "military_affidavit_attachment", "military_affidavit_r10_attachment",
@@ -318,7 +318,11 @@ review:
   - Edit: users[0].name.first
     button: |
       Plaintiff or petitioner: ${ users[0] }
-  - Edit: status_as_of
+  - Edit:
+      - status_as_of
+      - undefine:
+          - set_concluded_service_dates
+          - service_dates_formatted
     button: |
       Military status on ${ status_as_of.format() }
   - Edit: set_concluded_service_dates
