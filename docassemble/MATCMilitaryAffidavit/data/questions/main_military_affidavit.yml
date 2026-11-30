@@ -321,6 +321,10 @@ review:
   - Edit: status_as_of
     button: |
       Military status on ${ status_as_of.format() }
+  - Edit: set_concluded_service_dates
+    show if: any(p.military_status == "past" for p in other_parties)
+    button: |
+      Dates when past military service ended
   - Edit: has_used_scra_site
     button: |
       How you checked military service

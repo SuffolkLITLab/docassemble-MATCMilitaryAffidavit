@@ -99,7 +99,7 @@ id: rent balance date
 question: |
   What date does this rent balance cover through?
 subquestion: |
-  Use the last day covered by your figures. Check all charges and payments through that date, Any month left off the worksheet must have no rent still owed.
+  Use the last day covered by your figures. Check all charges and payments through that date. Any month left off the worksheet must have no rent still owed.
 fields:
   - Balance through: rent_balance_through
     datatype: date
