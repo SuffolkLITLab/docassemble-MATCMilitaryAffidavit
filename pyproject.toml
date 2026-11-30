@@ -7,20 +7,27 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "docassemble.MATCMilitaryAffidavit"
 version = "1.0.0"
-description = ""
+description = "Tell a Massachusetts court what you know about military service in your case."
 readme = "README.md"
 authors = [
-    { name = "Suffolk LIT Lab", email = "litlab@suffolk.edu" },
+    { name = "Pratibha Bharti" },
+    { name = "Quinten Steenhuis" },
+    { name = "Conner McGarry" },
+    { name = "Maeve Torrey" },
 ]
 dependencies = [
+    "docassemble.LITLabTheme @ git+https://github.com/SuffolkLITLab/docassemble-LITLabTheme.git@main",
     "docassemble.ALToolbox @ git+https://github.com/SuffolkLITLab/docassemble-ALToolbox.git@main",
     "docassemble.AssemblyLine @ git+https://github.com/SuffolkLITLab/docassemble-AssemblyLine.git@main",
 ]
 
+maintainers = [{ email = "litlab@suffolk.edu" }]
+
 [project.urls]
-Homepage = "https://courtformsonline.org"
+Homepage = "https://github.com/SuffolkLITLab/docassemble-MATCMilitaryAffidavit"
 
 [tool.setuptools.packages.find]
 where = [
     ".",
 ]
+include = ["docassemble.MATCMilitaryAffidavit", "docassemble.MATCMilitaryAffidavit.*"]

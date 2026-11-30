@@ -28,12 +28,32 @@ content: |
 ---
 id: confirm_summary_process
 question: |
-  Is this a Summary Process (eviction) case?
+  Do you need the Housing Court’s joint Rule 10 and military affidavit?
 subquestion: |
-  ${collapse_template(sumpro_ex)}  
+  Choose Yes if this is a Housing Court eviction case and you need the joint affidavit for default. If you need only the regular military affidavit, choose No.
 fields:
-  - "Is this a Summary Process case?": summary_process_confirmed
+  - "I need the joint Housing Court form": summary_process_confirmed
     datatype: yesnoradio
+---
+id: facts for joint affidavit
+question: |
+  Which facts support the military status you gave?
+subquestion: |
+  Check only facts you know firsthand that support your answer. For different people or different facts, choose Other and explain what you know about each person. Include any service end date you know.
+fields:
+  - I have never seen the defendant in a military uniform: uniform_seen
+    datatype: yesno
+  - The defendant has a civilian job: civilian_job
+    datatype: yesno
+  - The defendant acknowledged their military status to me: defendant_acknowledged
+    datatype: yesno
+  - Other facts: other_facts
+    datatype: yesno
+  - Describe those facts: other_facts_text
+    show if: other_facts
+validation code: |
+  if not any([uniform_seen, civilian_job, defendant_acknowledged, other_facts]):
+    validation_error("Give at least one fact that supports your statement.")
 ---
 id: set_vacated_status
 question: |
@@ -62,10 +82,36 @@ continue button field: set_vacated_status
 ---
 id: vacated_date
 question: |
-  When did the defendant vacate the property?
+  When did the listed tenants move out?
 fields:
-  - Date vacated: vacated_date
-    datatype: ThreePartsDate
+  - Did all the tenants who moved out leave on the same day?: same_move_date
+    datatype: yesnoradio
+  - Move-out date: vacated_date
+    datatype: date
+    max: ${ today() }
+    show if: same_move_date
+  - List each tenant who moved out and their date: move_date_list
+    show if:
+      variable: same_move_date
+      is: False
+---
+id: rent balance date
+question: |
+  What date does this rent balance cover through?
+subquestion: |
+  Use the last day covered by your figures. Check all charges and payments through that date. Any month left off the worksheet must have no rent still owed.
+fields:
+  - Balance through: rent_balance_through
+    datatype: date
+    max: ${ today() }
+  - I checked that the worksheet includes all rent still owed through this date: checked_worksheet_balance
+    datatype: yesnowide
+    show if:
+      code: has_unpaid_rent and use_rent_worksheet
+validation code: |
+  if has_unpaid_rent and use_rent_worksheet:
+    if not checked_worksheet_balance or (rent_balance_through.year, rent_balance_through.month) < (int(unpaid_end_year), int(unpaid_end_month)):
+      validation_error("Check the months and amounts through your balance date before you sign.")
 ---
 id: has_unpaid_rent
 question: |
@@ -78,20 +124,31 @@ id: use_rent_worksheet
 question: |
   How would you like to tell us about rent owed?
 fields:
-  - Enter rent amounts: use_rent_worksheet
+  - I want to: use_rent_worksheet
     datatype: radio
     choices:
-      - By entering the amount : False
-      - By using a worksheet: True
+      - Enter the total and attach my own rent records: False
+      - Fill out the rent worksheet: True
 ---
 id: simple_rent_totals
 question: |
-  Enter the rent amounts
+  How much rent has the tenant paid since this case began?
+subquestion: |
+  Include payments for use of the home. Enter 0 if there were none.
 fields:
-  - "Total rent paid after filing the lawsuit": simple_rent_paid
+  - Total rent paid since filing: simple_rent_paid
     datatype: currency
-  - "Total rent owed after filing the lawsuit": simple_rent_owed
+    min: 0
+---
+id: rent still owed
+question: |
+  How much rent is still owed?
+subquestion: |
+  Leave out court costs, fees, and damages.
+fields:
+  - Unpaid rent: simple_rent_owed
     datatype: currency
+    min: 0
 ---
 id: monthly_rent_amount
 question: |
@@ -101,6 +158,7 @@ subquestion: |
 fields:
   - "Monthly rent amount": monthly_rent
     datatype: currency
+    min: 0
 ---
 id: rent_unpaid_month_year_prep
 code: |
@@ -120,9 +178,9 @@ code: |
 ---
 id: rent_unpaid_period
 question: |
-  After filing the lawsuit, when did the party not pay rent?
+  Which months make up the unpaid rent balance?
 subquestion: |
-  Enter the first and month and year that rent went unpaid after you filed the lawsuit. 
+  Include all unpaid rent or use and occupancy through your balance date. Leave out fees, costs and damages. Enter the first and last months on the worksheet. Use your own records if you need more than 24 rows.
 fields:
   - "First month": unpaid_start_month
     datatype: dropdown
@@ -136,6 +194,12 @@ fields:
   - "Last year": unpaid_end_year
     datatype: dropdown
     code: years_choices
+validation code: |
+  span = (int(unpaid_end_year) - int(unpaid_start_year)) * 12 + int(unpaid_end_month) - int(unpaid_start_month)
+  if (int(unpaid_end_year), int(unpaid_end_month)) > (today().year, today().month):
+    validation_error("The worksheet cannot include a future month.")
+  if span < 0 or span >= 24:
+    validation_error("Use a range of 1 to 24 months. For a longer period, go back and choose the total with separate records.")
 continue button field: set_unpaid_rent_month_year
 ---
 code: |
@@ -178,7 +242,7 @@ code: |
   for i in range(len(rent_months)):
     item = rent_months[i]
     if any(getattr(rent_months[j], 'rest_are_zero', False) for j in range(i)):
-      item.rent_due = monthly_rent
+      item.rent_due = rent_months[i-1].rent_due
       item.rent_paid = 0
       item.rest_are_zero = False
     else:
@@ -196,11 +260,13 @@ question: |
 fields:
   - Rent due: x.rent_due
     datatype: currency
+    min: 0
     default: ${ monthly_rent }
   - Rent paid: x.rent_paid
     datatype: currency
+    min: 0
     default: 0
-  - The rest of the months had $0 paid: x.rest_are_zero
+  - All later months had the same rent due and $0 paid: x.rest_are_zero
     datatype: yesno
     show if:
       code: |
@@ -227,37 +293,21 @@ code: |
 ---
 id: calculate_monthly_unpaid_and_paid
 code: |
+  months_paid_total = simple_rent_paid
+  months_unpaid_total = 0
   if has_unpaid_rent:
     if use_rent_worksheet:
-      months_unpaid_total = 0
-      months_paid_total = 0
       for i, item in enumerate(rent_months):
-        paid = getattr(item, 'rent_paid', 0) or 0
-        due = getattr(item, 'rent_due', monthly_rent)
-        unpaid = due - paid
-        months_paid_total += paid
+        unpaid = item.rent_due - item.rent_paid
         months_unpaid_total += unpaid
         define(f"month{i+1}", item.label)
-        define(f"month{i+1}_paid", paid)
-        define(f"month{i+1}_unpaid", unpaid)
-      for j in range(len(rent_months) + 1, 25):
-        define(f"month{j}", "")
-        define(f"month{j}_paid", 0)
-        define(f"month{j}_unpaid", 0)
+        define(f"month{i+1}_unpaid", format(unpaid, ".2f"))
     else:
-      months_paid_total = simple_rent_paid
       months_unpaid_total = simple_rent_owed
-      for j in range(1, 25):
-        define(f"month{j}", "")
-        define(f"month{j}_paid", 0)
-        define(f"month{j}_unpaid", 0)
-  else:
-    months_paid_total = 0
-    months_unpaid_total = 0
-    for j in range(1, 25):
-      define(f"month{j}", "")
-      define(f"month{j}_paid", 0)
-      define(f"month{j}_unpaid", 0)
+  used_rows = len(rent_months) if has_unpaid_rent and use_rent_worksheet else 0
+  for j in range(used_rows + 1, 25):
+    define(f"month{j}", "")
+    define(f"month{j}_unpaid", "")
   calculate_rent_totals = True
 ---
 code: |
@@ -288,7 +338,7 @@ attachment:
   filename: military_affidavit_r10
   variable name: military_affidavit_r10_attachment[i]
   skip undefined: True
-  pdf template file: military_affidavitr_10.pdf
+  pdf template file: housing_court_rule_10_affidavit.pdf
   fields:
       - "docket_number__1": ${ docket_number }
       - "docket_number__2": ${ docket_number }
@@ -298,36 +348,69 @@ attachment:
       - "petitioners": |
           % if user_ask_role == "plaintiff":
             % if len(other_parties):
-          ${ users.short_list(limit=2) }
+          ${ users.comma_and_list() }
             % else:
-          In the interests of ${ users.short_list(limit=2) }
+          In the interests of ${ users.comma_and_list() }
             % endif
           % else:
-          ${ other_parties.short_list(limit=2) }
+          ${ other_parties.comma_and_list() }
           % endif
       # CHANGE #2: Applied short_list(limit=2) to users in respondents field
       - "respondents": |
           % if user_ask_role == "defendant":
-          ${ users.short_list(limit=2) }
+          ${ users.comma_and_list() }
           % else:
-          ${ other_parties.short_list(limit=2) }
+          ${ other_parties.comma_and_list() }
           % endif
-      - "users1_name_full__1": ${ users[0] }
-      - "not_service": ${ not_service }
+      - "users1_name_full__1": |
+          % if user_role == "attorney":
+          ${ attorneys[0] }
+          % else:
+          ${ users[0] }
+          % endif
+      - "not_service": ${ not_service or past_service_checkbox }
       - "in_service": ${ in_service }
       - "serving_parties": ${ serving_parties_text }
       - "unable_service": ${ unable_service }
       - "unsure_serving_parties": ${ unsure_serving_parties_text }
-      - "unpaid_rent": ${ months_unpaid_total }
-      - "unpaid_rent_date": ${ first_month_year if defined('first_month_year') else "" }
+      - "uniform_seen": ${ uniform_seen }
+      - "civillian_seen": ${ civilian_job }
+      - "defendant_acknowledge": ${ defendant_acknowledged }
+      - "other_facts": ${ True }
+      - "other_facts_text": See attached military service facts.
+      - "unpaid_rent": ${ format(months_unpaid_total, ".2f") }
+      - "unpaid_rent_date": ${ rent_balance_through.format("MM/dd/yyyy") }
       - "premise_occupy": ${ premise_occupy }
-      - "vacated_date": ${ vacated_date.format() if parties_vacated else "" }
+      - "vacated_date": |
+          % if parties_vacated and same_move_date:
+          ${ vacated_date.format("MM/dd/yyyy") }
+          % elif parties_vacated:
+          See names below
+          % endif
       - "parties_vacated": ${ parties_vacated }
-      - "vacated_parties": ${ comma_and_list(vacated_parties) if parties_vacated else "" }
-      - "bbo_number": ${ bbo if user_role == "attorney" else "" }
-      - "users1_full_name__2": ${ users[0].name.full() }
+      - "vacated_parties": |
+          % if parties_vacated and same_move_date:
+          ${ comma_and_list(vacated_parties) }
+          % elif parties_vacated:
+          ${ move_date_list }
+          % endif
+      - "bbo_number": |
+          % if user_role == "attorney":
+          ${ bbo }
+          % endif
+      - "users1_full_name__2": |
+          % if user_role == "attorney":
+          ${ attorneys[0] }
+          % else:
+          ${ users[0] }
+          % endif
       - "signature_date": ${ signature_date }
-      - "users1_signature": ${ users[0].signature_if_final(i) }
+      - "users1_signature": |
+          % if user_role == "attorney":
+          ${ attorneys[0].signature_if_final(i) }
+          % else:
+          ${ users[0].signature_if_final(i) }
+          % endif
       - "month1_unpaid": ${ month1_unpaid }
       - "month1": ${ month1 }
       - "month2_unpaid": ${ month2_unpaid }
@@ -376,6 +459,54 @@ attachment:
       - "month23_unpaid": ${ month23_unpaid }
       - "month24": ${ month24 }
       - "month24_unpaid": ${ month24_unpaid }
-      - "months_unpaid_total": ${ months_unpaid_total }
-      - "rent_paid": ${ months_paid_total }
-      - "months_paid_total": ${ months_paid_total }
+      - "months_unpaid_total": |
+          % if has_unpaid_rent and use_rent_worksheet:
+          ${ format(months_unpaid_total, ".2f") }
+          % endif
+      - "rent_paid": ${ format(months_paid_total, ".2f") }
+      - "months_total": |
+          % if has_unpaid_rent and use_rent_worksheet:
+          Total
+          % endif
+---
+attachment:
+  name: Military service facts for the joint affidavit
+  filename: joint_service_facts
+  variable name: joint_service_facts[i]
+  valid formats:
+    - pdf
+  content: |
+    # Military service facts for the joint affidavit
+    Attachment to HC0005, signed with the joint affidavit.
+
+    Court: ${ trial_court.division } Housing Court
+
+    Case: ${ users.comma_and_list() } v. ${ other_parties.comma_and_list() }
+
+    Case number: ${ docket_number }
+
+    % if user_role == "attorney":
+    Person making this statement: ${ attorneys[0] }
+    % else:
+    Person making this statement: ${ users[0] }
+    % endif
+
+    Date checked: ${ status_as_of.format() }
+
+    % for party in other_parties:
+    % if party.military_status == "past":
+    * ${ party.name_full() }: Past service; service ended ${ party.service_ended_date.format() }
+    % else:
+    * ${ party.name_full() }: ${ {"yes":"Currently in service", "no":"Not in service", "past":"Past service", "unknown":"Status unknown"}[party.military_status] }
+    % endif
+    % endfor
+
+    % if has_used_scra_site:
+    I checked the SCRA website. Search results are attached. ${ scra_site_facts_additional_facts }
+    % else:
+    How I checked: ${ not_used_scra_site_facts_required }
+    % endif
+
+    % if other_facts:
+    Other facts: ${ other_facts_text }
+    % endif

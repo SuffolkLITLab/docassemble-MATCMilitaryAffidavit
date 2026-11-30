@@ -1,22 +1,69 @@
 ---
 include:
-  - docassemble.AssemblyLine:assembly_line.yml
-  - docassemble.ALMassachusetts:al_massachusetts.yml
-  - docassemble.MassAccess:massaccess.yml
-  - docassemble.MATCTheme:matc_theme.yml
-  - military_affidavit.yml
-  - summary_process.yml 
+- docassemble.AssemblyLine:assembly_line.yml
+- docassemble.ALMassachusetts:al_massachusetts.yml
+- docassemble.MassAccess:massaccess.yml
+- military_affidavit.yml
+- summary_process.yml
+- docassemble.LITLabTheme:main.yml
 ---
 metadata:
-  title: |
-    Military Affidavit
-  short title: |
-    Military Affidavit
+  title: 'Military Affidavit
+
+    '
+  short title: 'Military Affidavit
+
+    '
+  description: |
+    Fill out a Massachusetts Military Affidavit (TC0002) to tell the court what you know about another party’s military service. You may need it when you ask for a default judgment. For a Housing Court eviction default, the interview can prepare the Joint Rule 10 and Military Affidavit (HC0005), which also asks about rent and who still lives in the home. Gather the facts about each person’s service and any search results. Review and sign the finished affidavit, then file it with the court with the papers that support it.
+  jurisdiction: NAM-US-US+MA
+  original_form:
+  - https://www.mass.gov/doc/military-affidavit/download
+  - https://courtforms.jud.state.ma.us/publicforms/TC0018
+  form_numbers:
+  - TC0002
+  - HC0005
+  LIST_topics:
+  - CO-00-00-00-00
+  - HO-02-00-00-00
   authors:
-    - Pratibha Bharti
-    - Quinten Steenhuis
-    - Conner McGarry
-    - Maeve Torrey
+  - Pratibha Bharti
+  - Quinten Steenhuis
+  - Conner McGarry
+  - Maeve Torrey
+  tags:
+  - CO-00-00-00-00
+  - HO-02-00-00-00
+  allowed_courts:
+  - Boston Municipal Court
+  - District Court
+  - Housing Court
+  - Juvenile Court
+  - Land Court
+  - Probate and Family Court
+  - Superior Court
+  typical_role: plaintiff
+  estimated_completion_minutes: 20
+  estimated_completion_delta: 10
+  form_titles:
+  - Military Affidavit
+  - Affidavit under Uniform Summary Process Rule 10(d)(ii) and Military Affidavit
+  help_page_url: https://www.mass.gov/info-details/military-affidavit-instructions-for-self-represented-litigants
+  help_page_title: Court instructions for the military affidavit
+  when_you_are_finished: |
+    Review the affidavit and any pages attached to it before you sign. Download the signed papers and file them with the court handling the case. Include your military search results if you used them. If rent is owed, include the completed worksheet or your rent records. Keep a copy of what you file.
+  integrated_efiling: false
+  integrated_email_filing: false
+  languages:
+  - en
+  review_date: '2026-11-29'
+  maturity: testing
+  update_notes: Updated the interview, checked the court templates, and tested completed PDFs in November
+    2026.
+  can_I_use_this_form: |
+    Use this interview if you are the plaintiff or petitioner, or their lawyer, and the people in the case fit the names and roles on the form. Choose the joint affidavit only if you need the Housing Court eviction default form.
+  before_you_start: |
+    Gather the court name, case number if known, and the names on the case papers. For each other party, have the date you checked military service and the facts you found. If you searched the Servicemembers Civil Relief Act (SCRA) website, have the search results ready to upload. For the joint form, gather rent records and any move-out dates.
 ---
 code: |
  military_affidavit_proof_attachment.enabled=has_used_scra_site 
@@ -36,7 +83,7 @@ code: |
   AL_DEFAULT_STATE = "MA"
 ---
 code: |
-  github_repo_name =  'docassemble-MilitaryAffidavit'
+  github_repo_name =  'docassemble-MATCMilitaryAffidavit'
 ---
 code: |
   interview_short_title = "Tell the court whether any of the people in your case have served in the military"
@@ -48,8 +95,9 @@ code: |
   al_form_type = "existing_case" 
 ---
 objects:
-  - al_user_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment,military_affidavit_next_steps, military_affidavit_proof_attachment, military_affidavit_r10_attachment], filename="military_affidavit", title="All forms to download for your records", enabled=True)
-  - al_court_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment, military_affidavit_proof_attachment, military_affidavit_r10_attachment], filename="military_affidavit", title="All forms to deliver to court", enabled=True)
+  - joint_service_facts: ALDocument.using(title="Military service facts for the joint affidavit", filename="joint_service_facts", has_addendum=False)
+  - al_user_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment,military_affidavit_next_steps, military_affidavit_proof_attachment, military_affidavit_r10_attachment, joint_service_facts], filename="military_affidavit", title="All forms to download for your records", enabled=True)
+  - al_court_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment, military_affidavit_proof_attachment, military_affidavit_r10_attachment, joint_service_facts], filename="military_affidavit", title="All forms to deliver to court", enabled=True)
 ---
 sections:
   - introduction: Getting started
@@ -88,6 +136,8 @@ code: |
   nav.set_section("introduction")
   al_intro_screen
   military_affidavit_intro
+  if not supported_caption:
+    caption_help
   
   nav.set_section("about_you")
   user_role
@@ -116,7 +166,8 @@ code: |
   summary_process_confirmed
   docket_number
   trial_court
-  summary_process_confirmed # Auto-detect from docket number
+  if summary_process_confirmed and trial_court.department != "Housing Court":
+    joint_wrong_court
  
   nav.set_section("gather_parties")
   other_parties.gather()
@@ -139,9 +190,11 @@ code: |
   # NEW SECTION: Summary Process questions
   nav.set_section("summary_process")
   if summary_process_confirmed:
+    uniform_seen
     set_vacated_status
     if any(getattr(p, 'vacated', False) for p in other_parties):
-      vacated_date
+      same_move_date
+    simple_rent_paid
     has_unpaid_rent
     if has_unpaid_rent:
       use_rent_worksheet
@@ -151,15 +204,21 @@ code: |
         set_months_to_calc
         collect_rent_months
       else:
-        simple_rent_paid
         simple_rent_owed
-        simple_unpaid_start_month
-        simple_date_set
+        # Separate rent records must accompany this option.
+    rent_balance_through
     calculate_rent_totals
   
   nav.set_section("review_military_affidavit")
+  military_affidavit_proof_attachment.enabled = has_used_scra_site
+  joint_service_facts.enabled = summary_process_confirmed
+  military_affidavit_attachment.enabled = not summary_process_confirmed
+  military_pre_sign_preview
   signature_date
-  users[0].signature
+  if user_role == "attorney":
+    attorneys[0].signature
+  else:
+    users[0].signature
   military_affidavit_case_name
   
   interview_order_military_affidavit = True
@@ -169,11 +228,17 @@ event: military_affidavit_download
 question: |
   All done
 subquestion: |
-  Thank you ${users}. Your form is ready to download and deliver.
+  Your form is ready to download.
+  % if summary_process_confirmed and has_unpaid_rent and not use_rent_worksheet:
+  **Attach your rent records when you file.** The records must explain the unpaid amount you entered.
+  % endif
+  % if any(p.military_status in ("yes", "past", "unknown") for p in other_parties):
+  Ask the clerk or a lawyer about military-service protections before seeking a default judgment.
+  % endif
   
-  View, download and send your form below. Click the "Edit answers" button to fix any mistakes.
+  View, download and send your form below. If a signed answer is wrong, choose Edit answers and sign the corrected copy.
  
-  ${ action_button_html(url_action('review_military_affidavit'), label='Edit answers', color='info') }
+  ${ action_button_html(url_action('correct_affidavit'), label='Edit answers', color='info') }
   
   
   ${ al_user_bundle.download_list_html() }
@@ -182,3 +247,160 @@ subquestion: |
   ${ al_user_bundle.send_button_html(show_editable_checkbox=False) }
  
 progress: 100
+---
+id: supported caption
+question: |
+  Do the names on your case papers fit this interview?
+subquestion: |
+  Choose Yes if you are the plaintiff or petitioner, or their lawyer, and you can list each party
+  as a person on the correct side. If your case involves a company, trust, or a guardianship
+  caption that does not fit, choose No.
+fields:
+  - no label: supported_caption
+    datatype: yesnoradio
+---
+id: unsupported case caption
+event: caption_help
+question: |
+  Use the court form for your case caption
+subquestion: |
+  Copy the names exactly as they appear on your case papers. Ask the clerk for help with the
+  [regular military affidavit](https://www.mass.gov/doc/military-affidavit/download)
+  or the [Housing Court forms](https://www.mass.gov/lists/housing-court-forms).
+buttons:
+  - Exit: exit
+---
+id: joint form wrong court
+event: joint_wrong_court
+question: |
+  The joint Rule 10 form is for Housing Court
+subquestion: |
+  Choose Back if you selected the wrong court or only need the regular affidavit.
+  Ask your clerk which papers your court uses for default.
+buttons:
+  - Exit: exit
+---
+id: military preview before signing
+question: |
+  Check your affidavit before you sign
+subquestion: |
+  Check every name, date and statement in the PDF. If an answer is wrong, choose Edit answers before signing.
+
+  ${ al_court_bundle.as_pdf(key="preview") }
+
+  ${ action_button_html(url_action("correct_affidavit"), label="Edit answers") }
+continue button field: military_pre_sign_preview
+
+---
+event: correct_affidavit
+code: |
+  undefine("interview_order_military_affidavit", "military_pre_sign_preview", "signature_date",
+           "in_service",
+           "calculate_rent_totals", "vacated_status_calculated",
+           "military_affidavit_case_name", "al_user_bundle", "al_court_bundle",
+           "military_affidavit_attachment", "military_affidavit_r10_attachment",
+           "joint_service_facts", "military_affidavit_next_steps")
+  undefine("attorneys[0].signature" if user_role == "attorney" else "users[0].signature")
+  force_ask("affidavit_corrections")
+---
+id: correct sworn answers
+event: affidavit_corrections
+question: |
+  Which answers do you want to change?
+subquestion: |
+  Check the facts that support each person’s status after any change. When you finish, check the new PDF and sign again.
+  To change who is filing or switch between the two affidavit forms,
+  [start a new affidavit](${ interview_url(i=current_context().filename, new_session=1) }).
+review:
+  - Edit: docket_number
+    button: |
+      Case number: ${ docket_number }
+  - Edit: users[0].name.first
+    button: |
+      Plaintiff or petitioner: ${ users[0] }
+  - Edit:
+      - status_as_of
+      - undefine:
+          - set_concluded_service_dates
+          - service_dates_formatted
+    button: |
+      Military status on ${ status_as_of.format() }
+  - Edit: set_concluded_service_dates
+    show if: any(p.military_status == "past" for p in other_parties)
+    button: |
+      Dates when past military service ended
+  - Edit: has_used_scra_site
+    button: |
+      How you checked military service
+  - Edit: not_used_scra_site_facts_required
+    show if: not has_used_scra_site
+    button: |
+      Supporting facts: ${ not_used_scra_site_facts_required }
+  - Edit: uniform_seen
+    show if: summary_process_confirmed
+    button: |
+      Facts supporting the joint affidavit
+  - Edit: simple_rent_paid
+    show if: summary_process_confirmed
+    button: |
+      Rent paid since filing: ${ currency(simple_rent_paid) }
+  - Edit: simple_rent_owed
+    show if: summary_process_confirmed and has_unpaid_rent and not use_rent_worksheet
+    button: |
+      Rent owed: ${ currency(simple_rent_owed) }
+  - Edit: rent_balance_through
+    show if: summary_process_confirmed
+    button: |
+      Balance date: ${ rent_balance_through.format() }
+  - Edit: trial_court
+    button: |
+      Court: ${ trial_court }
+  - Edit: other_parties.revisit
+    button: |
+      Opposing parties: ${ other_parties.comma_and_list() }
+  - Edit: users[0].address.address
+    show if: user_role != "attorney"
+    button: |
+      Filer address: ${ users[0].address.on_one_line() }
+  - Edit: users[0].phone_number
+    show if: user_role != "attorney"
+    button: |
+      Filer phone and email
+  - Edit: attorneys[0].bbo_number
+    show if: user_role == "attorney"
+    button: |
+      Lawyer’s name, bar number and contact details
+  - Edit: attorneys[0].address.address
+    show if: user_role == "attorney"
+    button: |
+      Lawyer’s mailing address
+  - Edit: military_affidavit_proof_attachment.file
+    show if: has_used_scra_site
+    button: |
+      Search results and supporting facts
+  - Edit: set_vacated_status
+    show if: summary_process_confirmed
+    button: |
+      Which tenants moved out
+  - Edit: same_move_date
+    show if: summary_process_confirmed and any(getattr(p, "vacated", False) for p in other_parties)
+    button: |
+      Move-out dates
+  - Edit: has_unpaid_rent
+    show if: summary_process_confirmed
+    button: |
+      Whether rent is still owed
+  - Edit: use_rent_worksheet
+    show if: summary_process_confirmed and has_unpaid_rent
+    button: |
+      How to document unpaid rent
+  - Edit:
+      - set_unpaid_rent_month_year
+      - undefine:
+          - set_months_to_calc
+          - rent_months_initialized
+          - collect_rent_months
+          - rent_balance_through
+    show if: summary_process_confirmed and has_unpaid_rent and use_rent_worksheet
+    button: |
+      Change worksheet months and re-enter the amounts
