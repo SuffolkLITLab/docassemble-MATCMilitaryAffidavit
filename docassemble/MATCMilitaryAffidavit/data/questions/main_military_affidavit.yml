@@ -95,8 +95,9 @@ code: |
   al_form_type = "existing_case" 
 ---
 objects:
-  - al_user_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment,military_affidavit_next_steps, military_affidavit_proof_attachment, military_affidavit_r10_attachment], filename="military_affidavit", title="All forms to download for your records", enabled=True)
-  - al_court_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment, military_affidavit_proof_attachment, military_affidavit_r10_attachment], filename="military_affidavit", title="All forms to deliver to court", enabled=True)
+  - joint_service_facts: ALDocument.using(title="Military service facts for the joint affidavit", filename="joint_service_facts", has_addendum=False)
+  - al_user_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment,military_affidavit_next_steps, military_affidavit_proof_attachment, military_affidavit_r10_attachment, joint_service_facts], filename="military_affidavit", title="All forms to download for your records", enabled=True)
+  - al_court_bundle: ALDocumentBundle.using(elements=[military_affidavit_attachment, military_affidavit_proof_attachment, military_affidavit_r10_attachment, joint_service_facts], filename="military_affidavit", title="All forms to deliver to court", enabled=True)
 ---
 sections:
   - introduction: Getting started
@@ -135,6 +136,8 @@ code: |
   nav.set_section("introduction")
   al_intro_screen
   military_affidavit_intro
+  if not supported_caption:
+    caption_help
   
   nav.set_section("about_you")
   user_role
@@ -207,6 +210,8 @@ code: |
     calculate_rent_totals
   
   nav.set_section("review_military_affidavit")
+  joint_service_facts.enabled = summary_process_confirmed
+  military_affidavit_attachment.enabled = not summary_process_confirmed
   military_pre_sign_preview
   signature_date
   if user_role == "attorney":
@@ -222,11 +227,17 @@ event: military_affidavit_download
 question: |
   All done
 subquestion: |
-  Thank you ${users}. Your form is ready to download and deliver.
+  Your form is ready to download.
+  % if summary_process_confirmed and has_unpaid_rent and not use_rent_worksheet:
+  **Attach your rent records when you file.** The records must explain the unpaid amount you entered.
+  % endif
+  % if any(p.military_status in ("yes", "past", "unknown") for p in other_parties):
+  Ask the clerk or a lawyer about military-service protections before seeking a default judgment.
+  % endif
   
-  View, download and send your form below. Click the "Edit answers" button to fix any mistakes.
+  View, download and send your form below. If a signed answer is wrong, start a fresh affidavit and sign the corrected copy.
  
-  ${ action_button_html(url_action('review_military_affidavit'), label='Edit answers', color='info') }
+  ${ action_button_html(interview_url(i=current_context().filename, new_session=1), label='Start a corrected affidavit', color='info') }
   
   
   ${ al_user_bundle.download_list_html() }
@@ -235,6 +246,28 @@ subquestion: |
   ${ al_user_bundle.send_button_html(show_editable_checkbox=False) }
  
 progress: 100
+---
+id: supported caption
+question: |
+  Do the names on your case papers fit this interview?
+subquestion: |
+  Choose Yes if you are the plaintiff or petitioner, or their lawyer, and you can list each party
+  as a person on the correct side. If your case involves a company, trust, or a guardianship
+  caption that does not fit, choose No.
+fields:
+  - no label: supported_caption
+    datatype: yesnoradio
+---
+id: unsupported case caption
+event: caption_help
+question: |
+  Use the court form for your case caption
+subquestion: |
+  Copy the names exactly as they appear on your case papers. Ask the clerk for help with the
+  [regular military affidavit](https://www.mass.gov/doc/military-affidavit/download)
+  or the [Housing Court forms](https://www.mass.gov/lists/housing-court-forms).
+buttons:
+  - Exit: exit
 ---
 id: joint form wrong court
 event: joint_wrong_court
@@ -250,7 +283,9 @@ id: military preview before signing
 question: |
   Check your affidavit before you sign
 subquestion: |
+  Check every name, date and statement in the PDF. If an answer is wrong, start a corrected affidavit before signing.
+
   ${ al_court_bundle.as_pdf(key="preview") }
 
-  ${ action_button_html(url_action("review_military_affidavit"), label="Edit answers") }
+  ${ action_button_html(interview_url(i=current_context().filename, new_session=1), label="Start a corrected affidavit") }
 continue button field: military_pre_sign_preview

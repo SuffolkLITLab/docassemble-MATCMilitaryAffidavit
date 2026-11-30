@@ -127,8 +127,7 @@ question: |
 fields:
   - code: |
       attorneys[i].name_fields()
-  - "BBO number (required)": attorneys[i].bbo_number
-    maxlength: 6
+  - "Massachusetts BBO number or other state and bar number": attorneys[i].bbo_number
     required: True
     under text: |
       [Click here](https://www.massbbo.org/bbolookup.php) to look up your BBO number.
@@ -224,11 +223,11 @@ fields:
 template: explain_docket_number
 subject: What is a docket number?
 content: |
-  If you do not know you docket number (also called the "case number"), search by your name on [Mass Courts](https://www.masscourts.org/eservices/home.page.4), You may also see the docket number written on any paperwork you already have.
+  If you do not know your docket number (also called the "case number"), search by your name on [Mass Courts](https://www.masscourts.org/eservices/home.page.4), You may also see the docket number written on any paperwork you already have.
 
   A docket number will almost always:
   - Start with a 2 or 4 digit year
-  - Is followed by a code fro the court, like H84 for the Eastern Housing Court or 52 for Cambridge District Court
+  - Is followed by a code for the court, like H84 for the Eastern Housing Court or 52 for Cambridge District Court
   - Is followed by a code for the case type. like SP, SU, or CV
   - Ends in a number that is unique to your case, usually with leading zeros to make it 6 digits
   Example: 30H845P009123 (This is not a real docket number. Use the number on your paperwork)
@@ -339,7 +338,7 @@ content: |
   
   2. Members of the National Guard on service under a call to active service for more than 30 consecutive days.
 
-  This includes National Guard members who are called to active duty by the President or the Secretary of Defense for emergencies, wars, or other national defense needs.
+  This includes National Guard members who are called to active duty by the President or the Secretary of Defense for more than 30 consecutive days to respond to a national emergency.
 
   3. Commissioned officers of the Public Health Service or the National Oceanic and Atmospheric Administration (NOAA) on active service.
 
@@ -354,7 +353,7 @@ id: set all concluded service parties dates
 question: |
   When did the military service end?
 subquestion: |
-  For each person listed, tell us when their service ended.
+  Give the date service ended for each person. If you do not know it, check your records or ask for help before signing. Do not guess.
 fields:
   - code: |
       sum([
@@ -370,6 +369,10 @@ fields:
         for party in sorted(other_parties)
         if party.military_status == "past"
       ], [])
+validation code: |
+  for party in other_parties:
+    if party.military_status == "past" and party.service_ended_date > status_as_of:
+      validation_error("The service end date must be on or before the date you checked.")
 continue button field: set_concluded_service_dates
 ---
 # CHANGE #3: Simplified now that ThreePartsDate sets service_ended_date directly
@@ -429,7 +432,7 @@ question:  |
   What is your name?
   % endif
 subquestion: |
-  If you are filing this for a Guardianship or Conservatorship case, enter the name of the person you are seeking a guardianship or conservatorship of.
+  Enter the name of the person filing the case. If the caption does not fit your case, ask the clerk for the blank form.
   
 fields:
   - code: |
@@ -475,7 +478,7 @@ question: |
   How did you know the military status of the parties in this case?
 subquestion: |
     
-    You had two options:
+    There are two ways to check:
 
     1. Use the Servicemembers Civil Relief Act (SCRA) Website — If you know the defendant's date of birth or Social Security number, you can search their military status [SCRA Website](https://scra.dmdc.osd.mil/scra/#/home). The website will create a certificate you must send to the court.
 
@@ -491,13 +494,13 @@ question: Information required from SCRA website.
 subquestion: |
   ${ collapse_template(scra_example) }
 fields:
-  - Attach a copy of the search results (required): military_affidavit_proof_attachment.file
+  - Attach all search results together in one file (required): military_affidavit_proof_attachment.file
     datatype: file
     required: True
     file css class: None
     accept: |
       ".pdf, .png, application/pdf, image/*"
-  - "Explain how you used the website in your search, optional if you have attached documentation": scra_site_facts_additional_facts
+  - "Explain how you used the website in your search, include any other methods you used for each person": scra_site_facts_additional_facts
     required: False
     input type: area
 ---
@@ -512,11 +515,11 @@ content: |
   You can save this certificate as a PDF or take a screenshot to upload here.
 ---
 id: not Used SCRA
-question: Because you did not use the SCRA Website...
+question: How did you check each person’s military status?
 fields:
   - Explain how you know the military status of the party: not_used_scra_site_facts_required
     input type: area
-    required: False
+    required: True
     help: |
       Simply tell the court how you know if the parties are in service.
 ---
